@@ -40,6 +40,7 @@ class LoginSession(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     auth_version = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), default=now_utc, nullable=False)
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
 
 class Match(db.Model):
@@ -63,6 +64,7 @@ class Match(db.Model):
 
 class Round(db.Model):
     __tablename__ = "rounds"
+    __table_args__ = (db.UniqueConstraint("match_id", "n", name="uq_round_match_n"),)
 
     id = db.Column(db.Integer, primary_key=True)
     match_id = db.Column(db.Integer, db.ForeignKey("matches.id", ondelete="CASCADE"), nullable=False, index=True)
