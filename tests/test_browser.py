@@ -1,6 +1,8 @@
 """Playwright browser tests for Arena Climb.
 
-Journey: Sign up -> Play a match with keys 1/2/3 -> See result pop-up -> Open /results -> Sign out.
+Journey: Sign up -> Play a match with keys 1/2/3 -> See result pop-up -> Dashboard shows it ->
+Change display name -> Change password -> Sign out -> Old password fails -> New password works ->
+Match still on dashboard.
 Screen width: 375 px (mobile viewport).
 """
 
@@ -64,10 +66,11 @@ def test_player_journey_mobile_viewport(live_server, page):
     page.fill("#password", "password123")
     page.click("button[type='submit']")
 
-    # 2. Battle Screen loads
+    # 2. Battle Screen loads and fits 375 px width without horizontal scroll
     page.wait_for_url(f"{live_server}/play")
     assert page.is_visible("#arena-stage")
     assert page.is_visible("#round-narrative")
+    assert page.evaluate("document.documentElement.scrollWidth <= 375")
 
     # 3. Play a match using keys (computer plays Knight, so Wizard '3' wins)
     for round_num in range(3):
@@ -86,15 +89,51 @@ def test_player_journey_mobile_viewport(live_server, page):
     res_text = page.text_content("#res-title")
     assert "VICTORY" in res_text
 
-    # 5. Open /results
+    # 5. Open Dashboard from result modal and verify saved match
     page.click("#modal-results-btn")
-    page.wait_for_url(f"{live_server}/results")
-    assert "SAVED MATCHES" in page.content()
-    # Verify the saved match's actual score appears on /results
-    match_score = page.locator("a[href*='/results/'] span").nth(1).text_content().strip()
+    page.wait_for_url(f"{live_server}/dashboard")
+    assert "RECENT MATCHES" in page.content()
+    assert page.text_content("#stat-wins").strip() == "1"
+    match_score = page.locator("a.match-row span").nth(1).text_content().strip()
     assert match_score == "3 – 0"
 
-    # 6. Sign out
+    # 6. Open Account page, update display name, verify on dashboard
+    page.click("nav.top-nav a[href='/account']")
+    page.wait_for_url(f"{live_server}/account")
+    page.fill("#display_name", "Sir Climb")
+    page.click("#save-name-btn")
+    page.wait_for_url(f"{live_server}/account")
+    assert "Display name updated" in page.content()
+
+    page.click("nav.top-nav a[href='/dashboard']")
+    page.wait_for_url(f"{live_server}/dashboard")
+    assert "SIR CLIMB" in page.text_content("#dashboard-heading")
+
+    # 7. Change password on Account page
+    page.click("nav.top-nav a[href='/account']")
+    page.wait_for_url(f"{live_server}/account")
+    page.fill("#current_password", "password123")
+    page.fill("#new_password", "newpass1234")
+    page.fill("#confirm_password", "newpass1234")
+    page.click("#update-password-btn")
+    page.wait_for_url(f"{live_server}/account")
+    assert "Password updated" in page.content()
+
+    # 8. Sign out
     page.click("#sign-out-btn")
     page.wait_for_url(f"{live_server}/sign-in")
     assert "SIGN IN" in page.content()
+
+    # 9. Old password fails
+    page.fill("#username", "climb_hero")
+    page.fill("#password", "password123")
+    page.click("button[type='submit']")
+    assert "Invalid username or password" in page.content()
+
+    # 10. New password works and lands on dashboard with match still visible
+    page.fill("#username", "climb_hero")
+    page.fill("#password", "newpass1234")
+    page.click("button[type='submit']")
+    page.wait_for_url(f"{live_server}/dashboard")
+    assert "SIR CLIMB" in page.text_content("#dashboard-heading")
+    assert page.locator("a.match-row span").nth(1).text_content().strip() == "3 – 0"
