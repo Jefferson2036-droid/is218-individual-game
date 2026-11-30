@@ -1,0 +1,9 @@
+<nav class="top-nav" aria-label="Main">
+  <a href="{{ url_for('play.play_screen') }}" class="{% if active_tab == 'play' %}active{% endif %}">Play</a>
+  <a href="{{ url_for('dashboard.dashboard') }}" class="{% if active_tab == 'dashboard' %}active{% endif %}">Dashboard</a>
+  <a href="{{ url_for('account.account_page') }}" class="{% if active_tab == 'account' %}active{% endif %}">Account</a>
+  <form method="POST" action="{{ url_for('auth.sign_out') }}" style="margin: 0; display: inline;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" id="sign-out-btn" style="background: none; border: none; color: var(--text); font-family: inherit; font-size: 17px; height: 44px; padding: 0 8px; cursor: pointer;">Sign out</button>
+  </form>
+</nav>

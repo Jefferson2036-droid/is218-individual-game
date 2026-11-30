@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Arena Climb – Account{% endblock %}
+
+{% block content %}
+{% set active_tab = 'account' %}
+{% include "_nav.html" %}
+
+<div style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 18px 16px;">
+  <h1 style="margin: 0; font-family: 'Press Start 2P', monospace; font-size: 14px;">ACCOUNT</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul class="flash-messages" style="margin-bottom: 0;">
+        {% for category, message in messages %}
+          <li class="flash-message {% if category == 'success' %}flash-success{% endif %}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('account.account_page') }}" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--panel); border: 3px solid var(--border);">
+    {{ name_form.hidden_tag() }}
+    <input type="hidden" name="form_type" value="display_name">
+    <h2 style="margin: 0; font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--accent);">DISPLAY NAME</h2>
+    <label for="display_name" style="display: flex; flex-direction: column; gap: 6px; font-size: 17px;">
+      Shown on your dashboard and in battle
+      {{ name_form.display_name(id="display_name", style="height: 48px; box-sizing: border-box; padding: 0 14px; font-family: 'Pixelify Sans', sans-serif; font-size: 18px; color: var(--text); background: var(--ground); border: 3px solid " ~ ("var(--rival)" if name_form.display_name.errors else "var(--border)") ~ "; border-radius: 0;") }}
+    </label>
+    {% for error in name_form.display_name.errors %}
+      <p role="alert" style="margin: -4px 0 0; font-size: 16px; color: #F0A07E;">{{ error }}</p>
+    {% endfor %}
+    <p style="margin: 0; font-size: 16px; color: var(--muted);">1–20 characters.</p>
+    <button type="submit" id="save-name-btn" class="pixel-btn" style="height: 48px; font-size: 11px;">SAVE NAME</button>
+  </form>
+
+  <form method="POST" action="{{ url_for('account.account_page') }}" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--panel); border: 3px solid var(--border);">
+    {{ password_form.hidden_tag() }}
+    <input type="hidden" name="form_type" value="password">
+    <h2 style="margin: 0; font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--accent);">CHANGE PASSWORD</h2>
+
+    <label for="current_password" style="display: flex; flex-direction: column; gap: 6px; font-size: 17px;">
+      Current password
+      {{ password_form.current_password(id="current_password", style="height: 48px; box-sizing: border-box; padding: 0 14px; font-family: 'Pixelify Sans', sans-serif; font-size: 18px; color: var(--text); background: var(--ground); border: 3px solid " ~ ("var(--rival)" if password_form.current_password.errors else "var(--border)") ~ "; border-radius: 0;") }}
+    </label>
+    {% for error in password_form.current_password.errors %}
+      <p role="alert" style="margin: -4px 0 0; font-size: 16px; color: #F0A07E;">{{ error }}</p>
+    {% endfor %}
+
+    <label for="new_password" style="display: flex; flex-direction: column; gap: 6px; font-size: 17px;">
+      New password (min 8 characters)
+      {{ password_form.new_password(id="new_password", style="height: 48px; box-sizing: border-box; padding: 0 14px; font-family: 'Pixelify Sans', sans-serif; font-size: 18px; color: var(--text); background: var(--ground); border: 3px solid " ~ ("var(--rival)" if password_form.new_password.errors else "var(--border)") ~ "; border-radius: 0;") }}
+    </label>
+    {% for error in password_form.new_password.errors %}
+      <p role="alert" style="margin: -4px 0 0; font-size: 16px; color: #F0A07E;">{{ error }}</p>
+    {% endfor %}
+
+    <label for="confirm_password" style="display: flex; flex-direction: column; gap: 6px; font-size: 17px;">
+      Confirm new password
+      {{ password_form.confirm_password(id="confirm_password", style="height: 48px; box-sizing: border-box; padding: 0 14px; font-family: 'Pixelify Sans', sans-serif; font-size: 18px; color: var(--text); background: var(--ground); border: 3px solid " ~ ("var(--rival)" if password_form.confirm_password.errors else "var(--border)") ~ "; border-radius: 0;") }}
+    </label>
+    {% for error in password_form.confirm_password.errors %}
+      <p role="alert" style="margin: -4px 0 0; font-size: 16px; color: #F0A07E;">{{ error }}</p>
+    {% endfor %}
+
+    <p style="margin: 0; font-size: 16px; color: var(--muted);">Changing your password signs you out on your other devices.</p>
+    <button type="submit" id="update-password-btn" class="pixel-btn" style="height: 48px; font-size: 11px;">UPDATE PASSWORD</button>
+  </form>
+</div>
+{% endblock %}
