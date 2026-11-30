@@ -3,6 +3,42 @@
 One entry per working session. Link the issue, the change (commit or PR) and the check.
 Never write that a check passed unless it was run; write "NOT RUN — reason".
 
+## Review 3 — Integrated Build
+- **PR:** [#4 Review 3: integrated build](https://github.com/Jefferson2036-droid/is218-individual-game/pull/4)
+- **GitHub Actions green run:** [run 46526082705](https://github.com/Jefferson2036-droid/is218-individual-game/actions/runs/46526082705) (62 tests, branch `review-3-integrated`)
+- **Dashboard code:** [`app/views/dashboard.py`](../app/views/dashboard.py), [`app/templates/dashboard.html`](../app/templates/dashboard.html)
+- **Account code:** [`app/views/account.py`](../app/views/account.py), [`app/templates/account.html`](../app/templates/account.html), [`app/forms.py`](../app/forms.py)
+
+### Checks
+| Check | What happened (observed run) |
+|---|---|
+| Wrong password | `test_wrong_password_is_rejected` (sign-in) and `test_password_change_validation_and_revokes_other_sessions` (account password change) ran in `pytest`: wrong sign-in password returned HTTP 200 with `"Invalid username or password."`; wrong current password on `/account` returned `"That isn't your current password."`, left `auth_version` unchanged, and kept the second client signed in. |
+| Second user's access | `test_two_user_isolation_another_user_cannot_open_my_match` and `test_dashboard_empty_state_recent_10_and_isolation` ran in `pytest`: User 2 received HTTP 404 on User 1's `/play/<id>/pick` and `/results/<id>`, saw only the empty state on `/dashboard`, and saw zero of User 1's match links. |
+| Expired session | `test_expired_session_redirects_to_sign_in` ran in `pytest` with `PERMANENT_SESSION_LIFETIME=timedelta(seconds=1)`: after sleeping 2.2 s, `GET /dashboard` returned HTTP 302 to `/sign-in?next=%2Fdashboard`, showed `"Please sign in to continue..."`, and rendered no private user data. |
+| Repeated save request | `test_repeated_round_and_final_pick_are_idempotent` and `test_concurrent_duplicate_round_integrity_error_returns_stored_round` ran in `pytest`: re-sending round 1 or the final round 3 returned HTTP 200 with the stored round and incremented stars (`+1`) only once; a concurrent insert triggering SQLite `IntegrityError` on `uq_round_match_n` rolled back cleanly and returned HTTP 200 with the stored round. |
+| Password change signing out other sessions | `test_password_change_validation_and_revokes_other_sessions` ran in `pytest` with two test clients (`c1`, `c2`): after `c1` changed password, `c1` stayed signed in (`GET /dashboard` → 200), `c2` was redirected to `/sign-in` (`302`), the old password failed, and the new password succeeded. |
+
+**Changed:** Implemented the Review 3 integrated build on branch `review-3-integrated` (AI-assisted with Antigravity):
+- **Dashboard (`/dashboard`):** Added [`app/views/dashboard.py`](../app/views/dashboard.py) and [`app/templates/dashboard.html`](../app/templates/dashboard.html) showing stars to the next rank first, rank/wins/losses/win streak, the last 10 finished matches newest first (linking to `/results/<id>`), and the `"No matches yet — play your first match"` empty state. Sign-in now lands on `/dashboard`; `/results` remains working.
+- **Account maintenance (`/account`):** Added [`app/views/account.py`](../app/views/account.py), [`app/templates/account.html`](../app/templates/account.html), and `DisplayNameForm` / `ChangePasswordForm` in [`app/forms.py`](../app/forms.py) for trimmed 1–20 char display names and password changes (min 8 chars, increments `auth_version`, keeps current session active, invalidates other sessions).
+- **Expiring sessions:** Configured `PERMANENT_SESSION_LIFETIME` (default 2 hours via `SESSION_LIFETIME_SECONDS`) in [`app/__init__.py`](../app/__init__.py), set `session.permanent = True` at sign-in/sign-up, added `expires_at` on `LoginSession` in [`app/models.py`](../app/models.py), and cleared stale/revoked sessions in `load_user`.
+- **Idempotent pick saves & concurrency guard:** Added `uq_round_match_n` unique constraint on `Round`, sent `round` with each pick from [`app/templates/battle.html`](../app/templates/battle.html), returned stored round/match results on repeated picks in [`app/views/play.py`](../app/views/play.py), and caught `IntegrityError` with rollback + stored-round return on concurrent writes.
+- **Safer redirect & shared nav:** Replaced the `next` check in [`app/views/auth.py`](../app/views/auth.py) with `urllib.parse.urlsplit` (blocking schemes, hosts, `//`, and backslashes such as `/\evil.com`), and unified the `Play · Dashboard · Account · Sign out` nav in [`app/templates/_nav.html`](../app/templates/_nav.html).
+- **Experiment report & docs:** Added `flask --app app experiment-report` CLI command in [`app/__init__.py`](../app/__init__.py), added `## Result` (`Playtest NOT RUN`) to [`docs/experiment.md`](../docs/experiment.md), updated [`README.md`](../README.md) with `experiment-report` and the one-time local `arena.db` deletion note, and added `review-3-integrated` to [`.github/workflows/tests.yml`](../.github/workflows/tests.yml).
+
+**Checked:**
+- Full test suite passed locally after code, test, and config changes: `.venv/bin/pytest -v` — **62 passed**, 1 warning (`PytestRemovedIn10Warning` from `pytest-playwright`) in 12.35s:
+  - 12 unit tests in `tests/test_rules.py` — PASSED
+  - 8 unit tests in `tests/test_progression.py` — PASSED
+  - 15 unit tests in `tests/test_opponent.py` — PASSED
+  - 6 unit tests in `tests/test_match.py` — PASSED
+  - 20 integration tests in `tests/test_flask_integration.py` (including dashboard, account display name & password change, session revocation, session expiry, idempotency, concurrent `IntegrityError` handling, `?\next=/\evil.com`, and `experiment-report` CLI) — PASSED
+  - 1 Playwright browser test in `tests/test_browser.py` (375 px mobile viewport: sign up → keyboard match → dashboard → rename → password change → sign out → old password fails → new password works → match still on dashboard) — PASSED
+- GitHub Actions CI run — PASSED: [run 46526082705](https://github.com/Jefferson2036-droid/is218-individual-game/actions/runs/46526082705).
+- Classmate playtest — NOT RUN.
+
+**Next:** Merge the PR; run the A/B playtest with real players and record `experiment-report` output in docs/experiment.md; partner review issue on the research site; live hosting for Review 4.
+
 ## 2026-11-23 — Review 2: Review Findings Fixed (Open Redirect, POST Sign-out, CSRF Test)
 **Changed:** Addressed three review findings on branch `review-2-slice` (AI-assisted with Antigravity):
 - Open redirect defense in `app/views/auth.py`: validated `next` parameter to only follow relative paths inside the application (starts with `/` and not `//`); otherwise redirects to `/play`.

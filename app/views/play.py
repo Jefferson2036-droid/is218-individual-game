@@ -2,6 +2,7 @@
 
 from flask import Blueprint, abort, current_app, jsonify, render_template, request
 from flask_login import current_user, login_required
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.game.opponent import get_strategy
@@ -10,6 +11,49 @@ from app.game.rules import is_fighter, resolve
 from app.models import Match, Round, now_utc
 
 play_bp = Blueprint("play", __name__, url_prefix="/play")
+
+
+def _build_pick_response(match: Match, round_row: Round, user) -> tuple:
+    over = match.status != "in_progress"
+    won = match.status == "won"
+    ranked_up = bool(over and match.rank_after is not None and match.rank_after > match.rank_at_start)
+    streak_bonus = bool(over and won and match.stars_change > 1)
+    return jsonify(
+        {
+            "round": {
+                "n": round_row.n,
+                "player_pick": round_row.player_pick,
+                "cpu_pick": round_row.cpu_pick,
+                "outcome": round_row.outcome,
+                "predicted": round_row.predicted,
+            },
+            "score": {"you": match.you, "cpu": match.cpu},
+            "over": over,
+            "won": won,
+            "match_id": match.id,
+            "stars_change": match.stars_change if over else 0,
+            "ranked_up": ranked_up,
+            "streak_bonus": streak_bonus,
+            "player": {
+                "rank": user.rank,
+                "rank_name": rank_name(user.rank),
+                "stars": user.stars,
+                "stars_needed": stars_needed(user.rank),
+                "streak": user.streak,
+                "experiment_version": user.experiment_version,
+            },
+        }
+    )
+
+
+def _parse_round_number(raw_round):
+    if isinstance(raw_round, bool):
+        return None
+    try:
+        value = int(raw_round)
+    except (TypeError, ValueError):
+        return None
+    return value if value >= 1 else None
 
 
 @play_bp.route("", methods=["GET"])
@@ -78,15 +122,32 @@ def submit_pick(match_id: int):
     if not match or match.user_id != current_user.id:
         abort(404)
 
-    if match.status != "in_progress":
-        return jsonify({"error": "Match is already finished."}), 400
-
-    # Accepts only pick in JSON or form data
+    # Accepts only pick (and optional round) in JSON or form data
     data = request.get_json(silent=True) or request.form
     pick = data.get("pick") if data else None
 
     if not pick or not is_fighter(pick):
         return jsonify({"error": "Invalid pick. Must be 'knight', 'archer', or 'wizard'."}), 400
+
+    raw_round = data.get("round") if data else None
+    if raw_round is not None:
+        round_num = _parse_round_number(raw_round)
+        if round_num is None:
+            return jsonify({"error": "Invalid round number."}), 400
+        existing_round = db.session.scalar(
+            db.select(Round).filter_by(match_id=match.id, n=round_num)
+        )
+        if existing_round is not None:
+            return _build_pick_response(match, existing_round, current_user)
+    else:
+        round_num = len(match.rounds) + 1
+
+    if match.status != "in_progress":
+        return jsonify({"error": "Match is already finished."}), 400
+
+    expected_round = len(match.rounds) + 1
+    if round_num != expected_round:
+        return jsonify({"error": "Unexpected round number."}), 400
 
     # Build rounds history for the AI
     match_rounds = [
@@ -117,10 +178,9 @@ def submit_pick(match_id: int):
     # Server decides the round
     outcome = resolve(pick, cpu_pick)
 
-    round_n = len(match.rounds) + 1
     round_row = Round(
         match_id=match.id,
-        n=round_n,
+        n=round_num,
         player_pick=pick,
         cpu_pick=cpu_pick,
         outcome=outcome,
@@ -136,7 +196,6 @@ def submit_pick(match_id: int):
 
     over = match.you >= 3 or match.cpu >= 3
     won = match.you >= 3
-    progression_outcome = None
 
     if over:
         match.status = "won" if won else "lost"
@@ -153,31 +212,17 @@ def submit_pick(match_id: int):
         match.stars_after = progression_outcome.progress.stars
         match.stars_change = progression_outcome.stars_change
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        stored_round = db.session.scalar(
+            db.select(Round).filter_by(match_id=match.id, n=round_num)
+        )
+        if stored_round is None:
+            raise
+        db.session.refresh(match)
+        db.session.refresh(current_user)
+        return _build_pick_response(match, stored_round, current_user)
 
-    return jsonify(
-        {
-            "round": {
-                "n": round_n,
-                "player_pick": pick,
-                "cpu_pick": cpu_pick,
-                "outcome": outcome,
-                "predicted": predicted,
-            },
-            "score": {"you": match.you, "cpu": match.cpu},
-            "over": over,
-            "won": won,
-            "match_id": match.id,
-            "stars_change": match.stars_change if over else 0,
-            "ranked_up": progression_outcome.ranked_up if progression_outcome else False,
-            "streak_bonus": progression_outcome.streak_bonus if progression_outcome else False,
-            "player": {
-                "rank": current_user.rank,
-                "rank_name": rank_name(current_user.rank),
-                "stars": current_user.stars,
-                "stars_needed": stars_needed(current_user.rank),
-                "streak": current_user.streak,
-                "experiment_version": current_user.experiment_version,
-            },
-        }
-    )
+    return _build_pick_response(match, round_row, current_user)

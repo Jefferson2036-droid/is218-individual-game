@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Arena Climb – Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+  @keyframes starBarFill {
+    0% { transform: scaleX(0); opacity: 0.4; }
+    100% { transform: scaleX(1); opacity: 1; }
+  }
+  @keyframes matchFadeIn {
+    0% { transform: translateY(6px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  .star-bar-fill {
+    transform-origin: left center;
+    animation: starBarFill 0.4s ease-out both;
+  }
+  .match-row {
+    display: grid;
+    grid-template-columns: 40px 64px 1fr 72px;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #1E2135;
+    border: 2px solid #2E3350;
+    font-size: 17px;
+    color: var(--text);
+    animation: matchFadeIn 0.2s ease-out both;
+  }
+  .match-row:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set active_tab = 'dashboard' %}
+{% include "_nav.html" %}
+
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px;">
+  <h1 id="dashboard-heading" style="margin: 0; font-family: 'Press Start 2P', monospace; font-size: 14px;">{{ user.display_name|upper }}'S CLIMB</h1>
+
+  {% if recent_matches %}
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <!-- Stars to the next rank first -->
+      <section style="padding: 16px; background: var(--panel); border: 3px solid var(--accent); box-shadow: 4px 4px 0 #000; display: flex; flex-direction: column; gap: 10px;">
+        {% if stars_needed %}
+          <div style="font-family: 'Press Start 2P', monospace; font-size: 12px; line-height: 1.6; color: var(--accent);">
+            {{ stars_remaining }} STAR{{ 'S' if stars_remaining != 1 else '' }} TO {{ next_rank_name|upper }}
+          </div>
+          <div class="star-bar-fill" aria-label="{{ user.stars }} of {{ stars_needed }} stars" style="display: flex; gap: 8px;">
+            {% for _ in range(user.stars) %}
+              <div style="width: 40px; height: 40px; background: var(--accent); box-shadow: 3px 3px 0 var(--accent-shadow);"></div>
+            {% endfor %}
+            {% for _ in range(stars_remaining) %}
+              <div style="width: 40px; height: 40px; border: 3px dashed var(--accent); box-sizing: border-box;"></div>
+            {% endfor %}
+          </div>
+          <div style="font-size: 17px; color: var(--muted);">
+            Current rank: <strong style="color: var(--text);">{{ current_rank_name }}</strong>
+            · next: {{ next_rank_name }}{% if after_next_rank_name %} · then {{ after_next_rank_name }}{% endif %}
+          </div>
+        {% else %}
+          <div style="font-family: 'Press Start 2P', monospace; font-size: 12px; line-height: 1.6; color: var(--accent);">
+            CHAMPION RANK · {{ user.stars }} STAR{{ 'S' if user.stars != 1 else '' }}
+          </div>
+          <div class="star-bar-fill" aria-label="Champion rank with {{ user.stars }} stars" style="display: flex; gap: 8px;">
+            <div style="width: 40px; height: 40px; background: var(--accent); box-shadow: 3px 3px 0 var(--accent-shadow);"></div>
+          </div>
+          <div style="font-size: 17px; color: var(--muted);">
+            Current rank: <strong style="color: var(--text);">Champion</strong> (top rank)
+          </div>
+        {% endif %}
+      </section>
+
+      <!-- Wins, Losses, Win Streak -->
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+        <div style="padding: 12px 10px; background: var(--panel); border: 3px solid var(--border); text-align: center;">
+          <div id="stat-wins" style="font-family: 'Press Start 2P', monospace; font-size: 20px; color: var(--player);">{{ wins_count }}</div>
+          <div style="font-size: 16px; margin-top: 6px;">Wins</div>
+        </div>
+        <div style="padding: 12px 10px; background: var(--panel); border: 3px solid var(--border); text-align: center;">
+          <div id="stat-losses" style="font-family: 'Press Start 2P', monospace; font-size: 20px; color: var(--rival);">{{ losses_count }}</div>
+          <div style="font-size: 16px; margin-top: 6px;">Losses</div>
+        </div>
+        <div style="padding: 12px 10px; background: var(--panel); border: 3px solid var(--border); text-align: center;">
+          <div id="stat-streak" style="font-family: 'Press Start 2P', monospace; font-size: 20px; color: var(--accent);">{{ user.streak }}</div>
+          <div style="font-size: 16px; margin-top: 6px;">Win streak</div>
+        </div>
+      </div>
+
+      <!-- Last 10 finished matches newest first -->
+      <section style="display: flex; flex-direction: column; gap: 6px;">
+        <h2 style="margin: 4px 0; font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--muted);">RECENT MATCHES</h2>
+        {% for m in recent_matches %}
+          <a href="{{ url_for('results.result_detail', match_id=m.id) }}" class="match-row" style="animation-delay: {{ loop.index0 * 40 }}ms;">
+            <span style="font-family: 'Press Start 2P', monospace; font-size: 12px; {% if m.status == 'won' %}color: var(--player);{% else %}color: var(--rival);{% endif %}">
+              {% if m.status == 'won' %}W{% else %}L{% endif %}
+            </span>
+            <span>{{ m.you }} – {{ m.cpu }}</span>
+            <span style="color: var(--muted);">{{ rank_name(m.rank_at_start) }}</span>
+            <span style="text-align: right; {% if m.stars_change > 0 %}color: var(--player);{% elif m.stars_change < 0 %}color: var(--rival);{% else %}color: var(--muted);{% endif %}">
+              {% if m.rank_after is not none and m.rank_after > m.rank_at_start %}
+                Rank up
+              {% elif m.stars_change > 0 %}
+                +{{ m.stars_change }} ★
+              {% elif m.stars_change < 0 %}
+                {{ m.stars_change }} ★
+              {% else %}
+                0 ★
+              {% endif %}
+            </span>
+          </a>
+        {% endfor %}
+      </section>
+    </div>
+  {% else %}
+    <!-- Empty state for a new player -->
+    <section id="empty-state" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: var(--panel); border: 3px solid var(--border); text-align: center;">
+      <img class="px" src="{{ url_for('static', filename='img/knight-px.png') }}" alt="" style="height: 144px;">
+      <div style="font-family: 'Press Start 2P', monospace; font-size: 13px; line-height: 1.6; color: var(--accent);">NO MATCHES YET</div>
+      <p style="margin: 0; font-size: 18px;">No matches yet — play your first match. You start at Recruit. Win 3 matches to become a Squire.</p>
+      <a href="{{ url_for('play.play_screen') }}" class="pixel-btn" style="width: 100%; height: 54px; text-decoration: none;">PLAY FIRST MATCH</a>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
