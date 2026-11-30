@@ -77,6 +77,33 @@
     50% { transform: scale(1.25); box-shadow: 0 0 12px var(--accent); }
     100% { transform: scale(1); }
   }
+  @keyframes rankBannerSweep {
+    0% { transform: translateX(-100%); opacity: 0; }
+    15% { transform: translateX(0); opacity: 1; }
+    85% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+  }
+  .rank-up-banner {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 185px;
+    z-index: 40;
+    padding: 14px 12px;
+    background: var(--accent);
+    color: var(--ground);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    text-align: center;
+    border-top: 3px solid var(--text);
+    border-bottom: 3px solid var(--text);
+    display: none;
+    pointer-events: none;
+  }
+  .rank-up-banner.show {
+    display: block;
+    animation: rankBannerSweep 0.6s ease-out forwards;
+  }
 
   /* Command fighter button */
   .pick-btn {
@@ -146,14 +173,8 @@
 {% endblock %}
 
 {% block content %}
-<nav class="top-nav" aria-label="Main">
-  <a href="{{ url_for('play.play_screen') }}" class="active">Play</a>
-  <a href="{{ url_for('results.results_list') }}">Saved Results</a>
-  <form method="POST" action="{{ url_for('auth.sign_out') }}" style="margin: 0; display: inline;">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" id="sign-out-btn" style="background: none; border: none; color: var(--text); font-family: inherit; font-size: 17px; height: 44px; padding: 0 8px; cursor: pointer;">Sign out</button>
-  </form>
-</nav>
+{% set active_tab = 'play' %}
+{% include "_nav.html" %}
 
 <!-- Rank & Score Bar -->
 <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--panel);">
@@ -199,13 +220,14 @@
   <!-- Player Info Card -->
   <div style="position: absolute; bottom: 24px; right: 14px; width: 150px; padding: 8px 10px; background: var(--ground); border: 3px solid var(--player); box-shadow: 3px 3px 0 #000;">
     <div style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--player);">YOU</div>
-    <div style="font-size: 16px; margin-top: 4px;">{{ user.display_name }}</div>
+    <div style="font-size: 16px; margin-top: 4px;" id="player-display-name">{{ user.display_name }}</div>
     <div style="display: flex; gap: 6px; margin-top: 6px;" id="player-squares" aria-label="You have {{ match.you }} of 3 round wins">
       <div class="score-square {% if match.you > 0 %}filled-player{% else %}empty-player{% endif %}" id="player-sq-1"></div>
       <div class="score-square {% if match.you > 1 %}filled-player{% else %}empty-player{% endif %}" id="player-sq-2"></div>
       <div class="score-square {% if match.you > 2 %}filled-player{% else %}empty-player{% endif %}" id="player-sq-3"></div>
     </div>
   </div>
+  <div id="rank-up-banner" class="rank-up-banner" aria-live="polite">RANK UP!</div>
 </div>
 
 <!-- Round announcement typewriter line -->
@@ -258,13 +280,14 @@
     </div>
 
     <button type="button" id="play-again-btn" class="pixel-btn" style="width: 100%; height: 58px; margin-top: 6px; outline: 3px solid var(--text); outline-offset: 4px;">PLAY AGAIN</button>
-    <a href="{{ url_for('results.results_list') }}" id="modal-results-btn" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 50px; border: 3px solid var(--border); color: var(--text); font-size: 18px;">Saved Results</a>
+    <a href="{{ url_for('dashboard.dashboard') }}" id="modal-results-btn" style="display: flex; align-items: center; justify-content: center; width: 100%; height: 50px; border: 3px solid var(--border); color: var(--text); font-size: 18px;">Dashboard</a>
   </div>
 </div>
 
 <script>
 (() => {
   let currentMatchId = {{ match.id }};
+  let nextRound = {{ match.rounds|length + 1 }};
   let userRank = {{ user.rank }};
   let userStars = {{ user.stars }};
   let expVersion = "{{ user.experiment_version }}";
@@ -360,7 +383,7 @@
           'Content-Type': 'application/json',
           'X-CSRFToken': csrfToken
         },
-        body: JSON.stringify({ pick: pick })
+        body: JSON.stringify({ pick: pick, round: nextRound })
       });
 
       if (!resp.ok) {
@@ -373,6 +396,7 @@
 
       const data = await resp.json();
       const round = data.round;
+      nextRound = round.n + 1;
       youScore = data.score.you;
       cpuScore = data.score.cpu;
 
@@ -439,10 +463,36 @@
     }
   }
 
+  function updateRankDisplay(rank, rankLabel, stars, needed) {
+    document.getElementById('rank-name-badge').textContent = rankLabel;
+    document.getElementById('rival-name').textContent = `${rankLabel} AI`;
+    const starsVisual = document.getElementById('stars-visual');
+    let html = '★'.repeat(stars);
+    if (needed) {
+      for (let i = 0; i < Math.max(0, needed - stars); i++) {
+        html += '<span style="color: #565C80;">★</span>';
+      }
+    }
+    starsVisual.innerHTML = html;
+    starsVisual.setAttribute('aria-label', `${stars} stars`);
+  }
+
   function showMatchResult(data) {
     const resTitle = document.getElementById('res-title');
     const resScore = document.getElementById('res-score-summary');
     const rivalName = document.getElementById('rival-name').textContent;
+
+    userRank = data.player.rank;
+    userStars = data.player.stars;
+    updateRankDisplay(data.player.rank, data.player.rank_name, data.player.stars, data.player.stars_needed);
+
+    if (data.ranked_up) {
+      const banner = document.getElementById('rank-up-banner');
+      banner.textContent = `RANK UP: ${data.player.rank_name.toUpperCase()}!`;
+      banner.classList.remove('show');
+      void banner.offsetWidth;
+      banner.classList.add('show');
+    }
 
     if (data.won) {
       resTitle.textContent = 'VICTORY!';
@@ -516,9 +566,12 @@
       if (resp.ok) {
         const data = await resp.json();
         currentMatchId = data.match_id;
+        nextRound = 1;
         youScore = 0;
         cpuScore = 0;
         updateScoreSquares(0, 0);
+        const banner = document.getElementById('rank-up-banner');
+        banner.classList.remove('show');
         resultModal.style.display = 'none';
         isResolving = false;
         pickButtons.forEach(btn => {
