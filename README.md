@@ -18,6 +18,13 @@ flask --app app run --port 8000
 ```
 Then open **http://localhost:8000** to play.
 
+> **Updating from Review 2?** Delete your existing local `instance/arena.db` (or `arena.db`) once after pulling this update so SQLAlchemy's `create_all()` recreates the tables with the new `rounds` unique constraint and `login_sessions.expires_at` column.
+
+**Print the A/B experiment report (aggregate counts only):**
+```bash
+flask --app app experiment-report
+```
+
 **Run the tests:**
 ```bash
 pip install -r requirements-dev.txt

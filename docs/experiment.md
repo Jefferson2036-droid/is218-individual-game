@@ -14,4 +14,11 @@ Chosen 2026-11-23 (over a "smarter computer feels fair?" test).
 - **Stopping point:** one playtest session. With this few testers the result is a signal, not proof, and is written up that way.
 - **It worked if:** B testers play noticeably more matches than A testers, and no more than one tester misreads a round.
 - **Fallback if it did not:** give a rank-up after the very first win and shorten the climb (fewer stars per rank). If the rules confuse people, keep the triangle bigger on screen or switch the theme to Fire, Water, Plant.
-- **Result:** NOT RUN.
+
+## Result
+Playtest NOT RUN.
+
+| Version | Players | Matches finished | Average matches per sign-in | Notes |
+|---|---|---|---|---|
+| A (control) | | | | |
+| B (nudge) | | | | |
