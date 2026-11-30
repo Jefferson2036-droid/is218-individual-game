@@ -4,8 +4,8 @@ One entry per working session. Link the issue, the change (commit or PR) and the
 Never write that a check passed unless it was run; write "NOT RUN — reason".
 
 ## Review 3 — Integrated Build
-- **PR:** NOT OPENED YET — branch `review-3-integrated` pushed for PR against `main` ([compare](https://github.com/Jefferson2036-droid/is218-individual-game/compare/main...review-3-integrated))
-- **GitHub Actions green run:** NOT RUN — pending PR/push trigger on GitHub Actions
+- **PR:** [#4 Review 3: integrated build](https://github.com/Jefferson2036-droid/is218-individual-game/pull/4)
+- **GitHub Actions green run:** [run 46526082705](https://github.com/Jefferson2036-droid/is218-individual-game/actions/runs/46526082705) (62 tests, branch `review-3-integrated`)
 - **Dashboard code:** [`app/views/dashboard.py`](../app/views/dashboard.py), [`app/templates/dashboard.html`](../app/templates/dashboard.html)
 - **Account code:** [`app/views/account.py`](../app/views/account.py), [`app/templates/account.html`](../app/templates/account.html), [`app/forms.py`](../app/forms.py)
 
@@ -34,10 +34,10 @@ Never write that a check passed unless it was run; write "NOT RUN — reason".
   - 6 unit tests in `tests/test_match.py` — PASSED
   - 20 integration tests in `tests/test_flask_integration.py` (including dashboard, account display name & password change, session revocation, session expiry, idempotency, concurrent `IntegrityError` handling, `?\next=/\evil.com`, and `experiment-report` CLI) — PASSED
   - 1 Playwright browser test in `tests/test_browser.py` (375 px mobile viewport: sign up → keyboard match → dashboard → rename → password change → sign out → old password fails → new password works → match still on dashboard) — PASSED
-- GitHub Actions CI run — NOT RUN yet (pending push / PR creation).
+- GitHub Actions CI run — PASSED: [run 46526082705](https://github.com/Jefferson2036-droid/is218-individual-game/actions/runs/46526082705).
 - Classmate playtest — NOT RUN.
 
-**Next:** Push `review-3-integrated`, open the pull request closing the Review 3 issue, verify GitHub Actions passes green, and link the PR and green run above before merging.
+**Next:** Merge the PR; run the A/B playtest with real players and record `experiment-report` output in docs/experiment.md; partner review issue on the research site; live hosting for Review 4.
 
 ## 2026-11-23 — Review 2: Review Findings Fixed (Open Redirect, POST Sign-out, CSRF Test)
 **Changed:** Addressed three review findings on branch `review-2-slice` (AI-assisted with Antigravity):
