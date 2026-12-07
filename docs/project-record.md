@@ -3,6 +3,39 @@
 One entry per working session. Link the issue, the change (commit or PR) and the check.
 Never write that a check passed unless it was run; write "NOT RUN — reason".
 
+## Review 4 — Improve and Hand Off
+- **Peer review issue:** [#5 Peer review – Account history and game features worked as expected](https://github.com/Jefferson2036-droid/is218-individual-game/issues/5) (opened by classmate Sarosh Aboobakker, 2026-12-06)
+- **Change:** [PR #6 Explain stars and ranks on the dashboard](https://github.com/Jefferson2036-droid/is218-individual-game/pull/6)
+- **Automated checks (CI):** [Tests run 47874871205](https://github.com/Jefferson2036-droid/is218-individual-game/actions/runs/47874871205), green on the PR
+- **Setup steps for someone else:** [README → Run it](../README.md#run-it)
+
+### What the reviewer did and what I changed
+| | |
+|---|---|
+| Task given | Create an account, pick a fighter, finish a match, find the result again, change the display name; then sign out, make a second account and play again. No coaching. |
+| What happened | Both accounts signed up, finished a match and saw their result saved in history. Account 2 saw only its own matches. The display-name change worked. No major problems. |
+| Their suggestion | Add a short explanation of how the ranking and star system works, so new players know how to progress. |
+| My decision | **Act.** Stars and ranks are the reason to keep playing (the whole point of the "almost there" experiment), so a player who doesn't understand them misses the main idea. |
+| Change | A "How climbing works" panel on the dashboard: +1 star per win, a bonus star for every 3rd win in a row, −1 star per loss but never below the start of the rank, the rank ladder with star targets, and that the computer gets smarter at each rank. It opens automatically for new players. The rank names and star targets come from the game rules in `app/game/progression.py`, so the text can't drift from the code. |
+| Check | New integration test `test_dashboard_explains_how_climbing_works`; full suite green in CI (run above). |
+| Retry | NOT RUN yet — waiting for Sarosh to repeat the same task and comment on issue #5. |
+
+### A/B experiment (what was actually observed)
+- Sarosh's second account showed the "stars to next rank" message after its match (version B). He did not report which version his first account had.
+- With one reviewer, this is a signal, not a result: I can't compare play-again behavior between A and B yet. Real playtest numbers from `flask --app app experiment-report`: NOT RUN with more players.
+
+### Design pattern, AI help and how I checked it
+- **Pattern:** each rank's computer opponent is a Strategy class (Random, Win-stay/Lose-shift, Predictor, Champion), compared against a single if/else function kept in `opponent_baseline.py`. The Strategy version is about twice as long but each behavior is tested on its own; the comparison is in [pattern-experiment.md](pattern-experiment.md#result).
+- **AI help:** AI tools helped plan, draft the task briefs and write most of the code from those briefs. I made the design decisions, reviewed each pull request, played the game myself and only counted checks that actually ran (CI links above).
+
+### Checked / not checked
+- **Checked:** 63 automated tests (unit, Flask integration including two-user isolation, expired sessions, repeated saves, password change revoking other sessions, and a Playwright phone-size journey) run on every push and pull request.
+- **Not checked yet:** the reviewer's retry; a multi-player A/B playtest; a hosted public URL (the game runs locally using the README steps).
+
+**Changed:** Responded to the first real peer review with a dashboard explanation of stars and ranks, tested it, and documented the hand-off.
+**Checked:** CI green on PR #6.
+**Next:** Sarosh retries the task on issue #5; close the issue after his comment; host the game for the final demo if time allows.
+
 ## Review 3 — Integrated Build
 - **PR:** [#4 Review 3: integrated build](https://github.com/Jefferson2036-droid/is218-individual-game/pull/4)
 - **GitHub Actions green run:** [run 46526082705](https://github.com/Jefferson2036-droid/is218-individual-game/actions/runs/46526082705) (62 tests, branch `review-3-integrated`)

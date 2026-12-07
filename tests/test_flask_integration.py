@@ -643,3 +643,22 @@ def test_experiment_report_cli_prints_aggregate_counts_only(app, client):
     assert "Version B: players=1, matches_finished=0, avg_matches_per_signin=0.00" in result.output
     assert "exp_alpha" not in result.output
     assert "exp_beta" not in result.output
+
+
+def test_dashboard_explains_how_climbing_works(client):
+    """Peer review issue #5: new players need to know how stars and ranks work."""
+    from app.game.progression import RANKS
+
+    sign_up(client, username="climb_help", password="password123")
+    res = client.get("/dashboard")
+    assert res.status_code == 200
+    html = res.text
+    assert 'id="how-climbing-works"' in html
+    # Open by default for a brand-new player with no matches yet
+    assert 'id="how-climbing-works" open' in html
+    assert "+1 star" in html and "bonus star" in html
+    # Every rank and its star target comes from the game rules, not hard-coded text
+    for name, need in RANKS:
+        assert name in html
+        if need:
+            assert f"{name} ({need} stars)" in html
