@@ -16,7 +16,7 @@ Chosen 2026-11-23 (over a "smarter computer feels fair?" test).
 - **Fallback if it did not:** give a rank-up after the very first win and shorten the climb (fewer stars per rank). If the rules confuse people, keep the triangle bigger on screen or switch the theme to Fire, Water, Plant.
 
 ## Result
-Playtest NOT RUN.
+Full playtest NOT RUN. One peer reviewer (Sarosh, 2026-12-06) played two accounts; his second account showed version B (the nudge). One reviewer can't show whether B makes people play more, so the table below stays empty until more players try it.
 
 | Version | Players | Matches finished | Average matches per sign-in | Notes |
 |---|---|---|---|---|
