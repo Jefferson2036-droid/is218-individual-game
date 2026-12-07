@@ -4,7 +4,7 @@ from flask import Blueprint, render_template
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.game.progression import TOP_RANK, rank_name, stars_needed
+from app.game.progression import RANKS, STREAK_BONUS_EVERY, TOP_RANK, rank_name, stars_needed
 from app.models import Match
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -56,4 +56,6 @@ def dashboard():
         stars_remaining=stars_remaining,
         next_rank_name=next_rank,
         after_next_rank_name=after_next_rank,
+        rank_ladder=RANKS,
+        streak_bonus_every=STREAK_BONUS_EVERY,
     )

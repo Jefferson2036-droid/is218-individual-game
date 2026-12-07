@@ -42,6 +42,19 @@
 <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px;">
   <h1 id="dashboard-heading" style="margin: 0; font-family: 'Press Start 2P', monospace; font-size: 14px;">{{ user.display_name|upper }}'S CLIMB</h1>
 
+  <!-- How climbing works (added after peer review, issue #5) -->
+  <details id="how-climbing-works" {% if not recent_matches %}open{% endif %} style="padding: 12px 14px; background: var(--panel); border: 3px solid var(--border);">
+    <summary style="cursor: pointer; font-family: 'Press Start 2P', monospace; font-size: 11px; line-height: 1.6; color: var(--accent);">HOW CLIMBING WORKS</summary>
+    <ul style="margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.5;">
+      <li>Win a best-of-5 match: <strong>+1 star</strong>. Every {{ streak_bonus_every }}rd win in a row gives a <strong>bonus star</strong>.</li>
+      <li>Lose a match: <strong>&minus;1 star</strong>, but you never drop below the start of your current rank.</li>
+      <li>Fill the star bar to rank up:
+        {% for name, need in rank_ladder %}{{ name }}{% if need %} ({{ need }} stars){% endif %}{% if not loop.last %} &rarr; {% endif %}{% endfor %}.
+      </li>
+      <li>The computer gets smarter at each rank: it starts out random, then learns to read the picks you tend to make.</li>
+    </ul>
+  </details>
+
   {% if recent_matches %}
     <div style="display: flex; flex-direction: column; gap: 14px;">
       <!-- Stars to the next rank first -->
